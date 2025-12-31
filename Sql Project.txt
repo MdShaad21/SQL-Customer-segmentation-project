@@ -103,12 +103,14 @@ c.gender,
 group by c.city,c.gender,t.total_amount;
 
 4.select 
-c.customer_id,
-c.first_name,
-c.last_name
-AVG(t.TOTAL_AMOUNT) as avgerage_transaction_value
-from customers c
- inner join transactions t
+       c.customer_id,
+       c.first_name,
+       c.last_name,
+      AVG(t.total_amount) as avgerage_transaction_value
+from 
+  customers c
+ inner join 
+transactions t
  on c.customer_id=t.customer_id
 where 
 c.age>=36
@@ -119,7 +121,7 @@ SELECT
       c.customer_id,
       c.first_name,
       c.last_name,
-      AVG(t.total_amount) AS average_transaction_value
+      avg(t.total_amount) AS average_transaction_value
     FROM
       customers c
     INNER JOIN
@@ -147,7 +149,22 @@ know they respond better to premium, high-value product marketing.
 5. Analysis Focus: This provides a key performance indicator (KPI). A low REPEAT_RATE_PERCENT suggests the need for stronger retention campaigns targeting first-time buyers.
 product table.
 
- PRODUCT_ID NUMBER(10) NOT NULL,
-transaction_details
- PRODUCT_ID NUMBER(10) NOT NULL,
-
+WITH CustomerPurchaseCounts AS (
+    -- Group by customer to see how many times each person bought something
+    SELECT 
+        customer_id, 
+        COUNT(transaction_id) as purchase_count
+    FROM TRANSACTIONS
+    GROUP BY customer_id
+)
+SELECT 
+    -- Count users with more than 1 purchase
+    COUNT(CASE WHEN purchase_count > 1 THEN 1 END) AS repeat_customers,
+    -- Count total unique users
+    COUNT(customer_id) AS total_customers,
+    -- Calculate percentage
+    ROUND(
+        (COUNT(CASE WHEN purchase_count > 1 THEN 1 END) * 100.0) / 
+        NULLIF(COUNT(customer_id), 0), 2
+    ) AS REPEAT_RATE_PERCENT
+FROM CustomerPurchaseCounts;

@@ -1,0 +1,153 @@
+1. CUSTOMERS: Stores demographic data (age, gender, location).
+2. PRODUCTS: Stores product details, crucial for interest/category segmentation.
+3. TRANSACTIONS: Stores the behavioural data (purchases, date, amount).
+
+CUSTOMERS Table (Demographics)
+
+CREATE TABLE CUSTOMERS (
+ CUSTOMER_ID NUMBER(10) PRIMARY KEY,
+ FIRST_NAME VARCHAR2(50) NOT NULL,
+ LAST_NAME VARCHAR2(50) NOT NULL,
+ GENDER CHAR(1) CHECK (GENDER IN ('M', 'F', 'O')),
+AGE NUMBER(3),
+ CITY VARCHAR2(50),
+ JOIN_DATE DATE NOT NULL
+);
+insert into customers values(101,'alice','smith','F',28,'new york','15-jan-2023');
+insert into customers values(102,'bob','jhonson','M',45,'los angles','20-may-2024');
+insert into customers values(103,'charlie','brown','M',22,'chicago','01-oct-2024');
+insert into customers values(104,'diana','prince','F',35,'new york','10-nov-2024');
+insert into customers values(105,'eve','adams','F',50,'houston','25-jan-2024');
+
+
+
+
+PRODUCTS Table (Segmentation Basis)
+CREATE TABLE PRODUCT (
+ PRODUCT_ID NUMBER(10) PRIMARY KEY,
+PRODUCT_NAME VARCHAR2(100) NOT NULL,
+ CATEGORY VARCHAR2(50) NOT NULL, -- Key for Interest 
+ UNIT_PRICE NUMBER(10, 2) NOT NULL
+);
+insert into product values(1,'premium coffee maker','home goods',150);
+insert into product values(2,'fantasy novel','books',15.50);
+insert into product values(3,'wireless headphones','electronics ',99.99);
+insert into product values(4,'modernn art print','home goods',45);
+insert into product values(5,'sci-fi-book','books',8.99);
+
+
+TRANSACTIONS Table (Behavioral Data)
+CREATE TABLE TRANSACTIONS (
+ TRANSACTION_ID NUMBER(10) PRIMARY KEY,
+ CUSTOMER_ID NUMBER(10) NOT NULL,
+ TRANSACTION_DATE DATE NOT NULL, -- Key for Recency
+ TOTAL_AMOUNT NUMBER(10, 2) NOT NULL, -- Key for Monetary Value
+CONSTRAINT fk_customer FOREIGN KEY (CUSTOMER_ID) REFERENCES CUSTOMERS(CUSTOMER_ID)
+);
+insert into transactions values(1001,101,'15-may-2024',150);
+insert into transactions values(1002,101,'20-nov-2024',108.98);
+insert into transactions values(1003,101,'01-mar-2024',45);
+insert into transactions values(1004,102,'10-feb-2024',15.50);
+insert into transactions values(1005,103,'21-nov-2024',8.99);
+insert into transactions values(1006,104,'05-oct-2024',99.99);
+
+
+
+
+-- Separate detail table for tracking product purchases in a transaction (improves frequency/category 
+tracking)
+
+CREATE TABLE TRANSACTION_DETAILS (
+ DETAIL_ID NUMBER(10) PRIMARY KEY,
+ TRANSACTION_ID NUMBER(10) NOT NULL,
+ PRODUCT_ID NUMBER(10) NOT NULL,
+ QUANTITY NUMBER(5) NOT NULL,
+ CONSTRAINT fk_transaction FOREIGN KEY (TRANSACTION_ID)REFERENCES TRANSACTIONS(TRANSACTION_ID),
+ CONSTRAINT fk_product FOREIGN KEY (PRODUCT_ID) REFERENCES PRODUCT(PRODUCT_ID)
+);
+insert into transaction_details values(1,1001,1,1);
+insert into transaction_details values(2,1002,3,1);
+insert into transaction_details values(3,1002,5,1);
+insert into transaction_details values(4,1003,4,1);
+insert into transaction_details values(5,1004,2,1);
+insert into transaction_details values(6,1005,5,1);
+insert into transaction_details values(7,1006,3,1);
+
+1.select 
+c.customer_id,
+c.first_name,
+c.last_name,
+TRUNC(SYSDATE - MAX(t.transaction_date)) AS recency_days,
+count(t.transaction_id) as frequency,
+Sum(t.total_amount) "As monetary_value"
+from
+ customers c
+inner join transactions t 
+ on c.customer_id=t.customer_id
+group by 
+c.customer_id,c.first_name,c.last_name;
+
+2.select 
+c.customer_id,
+c.first_name,
+c.last_name,
+p.category
+from customers c inner join transactions t on c.customer_id=t.customer_id
+inner join transaction_details td on t.transaction_id=td.transaction_id
+inner join product p on p.product_id=td.product_id;
+
+3.select 
+c.city,
+c.gender,
+ max(t.total_amount) "as highest_ purchase_amount" from customers c inner join transactions t on c.customer_id=t.customer_id
+group by c.city,c.gender,t.total_amount;
+
+4.select 
+c.customer_id,
+c.first_name,
+c.last_name
+AVG(t.TOTAL_AMOUNT) as avgerage_transaction_value
+from customers c
+ inner join transactions t
+ on c.customer_id=t.customer_id
+where 
+c.age>=36
+group by
+ c.customer_id,c.first_name,c.last_name,c.age;
+
+SELECT
+      c.customer_id,
+      c.first_name,
+      c.last_name,
+      AVG(t.total_amount) AS average_transaction_value
+    FROM
+      customers c
+    INNER JOIN
+      transactions t ON c.customer_id = t.customer_id
+   WHERE
+     c.age >= 36
+   GROUP BY
+     c.customer_id, c.first_name, c.last_name, c.age;
+5.select customer_id,count(customer_id) as repeat_purchase from customers group by customer_id having count(customer_id)>1;
+
+Write this Queries :
+1. Analysis Focus: This output immediately identifies the Loyal Customers (low RECENCY_DAYS, 
+high FREQUENCY and MONETARY_VALUE) like Alice Smith (ID 101), and Lapsed Customers
+(high RECENCY_DAYS) like Bob Johnson (ID 102).
+
+2. Analysis Focus: This shows you which marketing offers to send. For example, if Customer 101's 
+preferred category is 'Home Goods', target them with new home product launches.
+
+3. Analysis Focus: This can reveal insights like "New York has the highest sales volume, driven 
+mostly by Female (F) customers," which helps optimize regional marketing spend.
+
+4. Analysis Focus: If the '36+ (Senior Adult)' group has a higher AVG_TRANSACTION_VALUE, you 
+know they respond better to premium, high-value product marketing.
+
+5. Analysis Focus: This provides a key performance indicator (KPI). A low REPEAT_RATE_PERCENT suggests the need for stronger retention campaigns targeting first-time buyers.
+product table.
+
+ PRODUCT_ID NUMBER(10) NOT NULL,
+transaction_details
+ PRODUCT_ID NUMBER(10) NOT NULL,
+
